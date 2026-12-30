@@ -71,3 +71,5 @@ Upload the contents of this folder to any static host: GitHub Pages (a `.nojekyl
 - Built with [Three.js](https://threejs.org) r170 (MIT, see `vendor/THREE-LICENSE.txt`).
 - Type: Cormorant Garamond (SIL Open Font License, see `fonts/OFL-LICENSE.txt`).
 - Made with the help of **Kiro**, an AI coding assistant. Kiro wrote the shaders, the scene and audio code, and ran the headless browser tests and screenshot passes. Concept, design direction and final review by Muhammad Ahmed.
+
+Live: https://muhammad-ahmad-co.github.io/inside-a-drop/
