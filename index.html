@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Inside a Drop · Muhammad Ahmed</title>
+  <meta name="author" content="Muhammad Ahmed">
+  <meta name="description" content="A cinematic scroll journey into a single drop of water, from a raindrop on a leaf in Sindh to the universe inside it.">
+  <meta name="theme-color" content="#02040a">
+  <meta property="og:title" content="Inside a Drop">
+  <meta property="og:description" content="One drop. Whole universe. A scroll journey into a single raindrop.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Muhammad Ahmed">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3C16 3 7 14 7 20a9 9 0 0 0 18 0C25 14 16 3 16 3z' fill='%237fd6e6'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/cormorant-garamond-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/cormorant-garamond-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="vendor/three.module.min.js">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+  <canvas id="gl" aria-label="An animated journey into a drop of water" role="img"></canvas>
+  <div id="scroll-spacer" aria-hidden="true"></div>
+
+  <div id="lines" aria-live="polite"></div>
+
+  <header id="brand">Inside a Drop</header>
+
+  <div id="controls" role="toolbar" aria-label="Journey controls">
+    <button id="btn-play" class="ctl" type="button" aria-pressed="false" aria-label="Auto-play the journey">
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+      <span class="label">Auto-play</span>
+    </button>
+    <button id="btn-sound" class="ctl icon" type="button" aria-pressed="true" aria-label="Mute sound">
+      <svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none"/></svg>
+      <svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none"/></svg>
+    </button>
+    <button id="btn-fs" class="ctl icon" type="button" aria-label="Toggle fullscreen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="wave" fill="none" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+    </button>
+  </div>
+
+  <aside id="hud" aria-label="Depth">
+    <div id="meter" aria-hidden="true"><div id="meter-fill"></div><div id="meter-tick"></div></div>
+    <div id="depth"><span id="depth-num">&#8194;0.00000 m</span><span id="depth-stage">The drop</span></div>
+  </aside>
+
+  <div id="scroll-hint" aria-hidden="true"><span>Scroll to fall</span><i></i></div>
+
+  <section id="end" aria-hidden="true" inert aria-labelledby="end-title">
+    <h1 id="end-title">Inside a Drop</h1>
+    <p class="maker">Made by <strong>Muhammad Ahmed</strong>, for every drop that falls on Sindh.</p>
+    <div class="end-actions">
+      <button id="btn-replay" class="pill" type="button">Replay</button>
+      <button id="btn-share" class="pill ghost" type="button">Copy link</button>
+    </div>
+    <p id="toast" role="status" aria-live="polite"></p>
+  </section>
+
+  <div id="fade" aria-hidden="true"></div>
+
+  <div id="loader" role="dialog" aria-modal="true" aria-labelledby="load-title">
+    <div class="load-inner">
+      <svg class="load-drop" viewBox="0 0 120 160" aria-hidden="true">
+        <defs>
+          <clipPath id="dropClip"><path d="M60 8 C60 8 18 70 18 102 a42 42 0 0 0 84 0 C102 70 60 8 60 8z"/></clipPath>
+          <radialGradient id="dropGrad" cx="38%" cy="62%" r="70%">
+            <stop offset="0" stop-color="#bff4ff" stop-opacity=".9"/>
+            <stop offset=".45" stop-color="#2a8aa3" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#05202b" stop-opacity=".2"/>
+          </radialGradient>
+        </defs>
+        <path class="drop-outline" d="M60 8 C60 8 18 70 18 102 a42 42 0 0 0 84 0 C102 70 60 8 60 8z"/>
+        <g clip-path="url(#dropClip)">
+          <rect class="drop-fill" x="0" y="0" width="120" height="160" fill="url(#dropGrad)"/>
+          <circle class="drop-glint" cx="80" cy="96" r="5"/>
+        </g>
+      </svg>
+      <h2 id="load-title">Inside a Drop</h2>
+      <p class="load-sub">A journey into a single drop of water</p>
+      <p class="load-by">by Muhammad Ahmed</p>
+      <div class="load-bar" aria-hidden="true"><i id="load-fill"></i></div>
+      <p class="load-pct" id="load-pct" aria-live="polite">0%</p>
+      <div class="load-actions">
+        <button id="btn-enter" class="pill" type="button">Enter with sound</button>
+        <button id="btn-enter-muted" class="link" type="button">Enter in silence</button>
+      </div>
+      <p class="load-note">Best with headphones. Scroll, swipe, or press <span style="white-space:nowrap">auto-play</span>. <span class="q">Quality: <span id="tier">auto</span></span></p>
+    </div>
+  </div>
+
+  <div id="fallback" hidden>
+    <p>This journey needs WebGL, which this browser could not start. Try a recent Chrome, Edge, Firefox or Safari.</p>
+  </div>
+  <div id="debug" aria-hidden="true"></div>
+
+  <noscript><div class="noscript">Inside a Drop needs JavaScript to run.</div></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
