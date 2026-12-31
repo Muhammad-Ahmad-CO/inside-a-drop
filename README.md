@@ -73,3 +73,14 @@ Upload the contents of this folder to any static host: GitHub Pages (a `.nojekyl
 - Made with the help of **Kiro**, an AI coding assistant. Kiro wrote the shaders, the scene and audio code, and ran the headless browser tests and screenshot passes. Concept, design direction and final review by Muhammad Ahmed.
 
 Live: https://muhammad-ahmad-co.github.io/inside-a-drop/
+
+
+## The story (v2)
+
+Eight chapters follow one drop: **Bab 1 Badal** (born in a monsoon cloud over Sindh),
+**Bab 2 Girna** (the fall), **Bab 3 Patta** (landing on a leaf), **Bab 4 Satah**
+(through her skin), **Bab 5 Andar ka Samandar** (the Indus she remembers),
+**Bab 6 Gehrai** (the deep), **Bab 7 Markaz** (the seed of life at her centre),
+**Bab 8 Bhaap** (the sun turns her to vapour) — and the circle closes as she
+becomes cloud again. Chapter titles appear in Roman Urdu and English, with a
+chapter indicator and progress dots so the visitor always knows where the drop is.

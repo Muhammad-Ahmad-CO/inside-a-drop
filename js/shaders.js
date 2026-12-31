@@ -150,6 +150,30 @@ void main(){
     }
     col = mix(col, sky, uDawn);
   }
+
+  // monsoon sky over Sindh: heavy cloud, light breaking, rain
+  if(uStorm > 0.001){
+    float h = d.y;
+    vec3 sc = mix(vec3(0.15,0.19,0.25), vec3(0.025,0.045,0.09), smoothstep(-0.1,0.65,h));
+    sc = mix(vec3(0.07,0.08,0.07), sc, smoothstep(-0.35,0.02,h));
+    vec2 cuv = d.xz/(abs(h)+0.45);
+    float cl = fbm(vec3(cuv*1.6 + vec2(uTime*0.03,0.), 2.7));
+    float cl2 = fbm(vec3(cuv*3.4 - vec2(uTime*0.05,0.), 8.1));
+    float cloud = smoothstep(0.32,0.75,cl*0.7+cl2*0.45) * smoothstep(-0.05,0.25,h);
+    sc = mix(sc, vec3(0.035,0.055,0.095), cloud*0.9);
+    sc += vec3(0.55,0.62,0.72)*pow(smoothstep(0.55,0.95,cl2),2.)*0.22*smoothstep(0.,0.4,h);
+    float sd2 = max(dot(d, normalize(vec3(-0.45,0.55,-0.6))),0.);
+    sc += vec3(0.9,0.75,0.55)*(pow(sd2,18.)*0.35 + pow(sd2,90.)*0.8)*(1.-cloud*0.75);
+    if(uRain > 0.001){
+      vec2 ruv = vec2(vNdc.x*1.4 + vNdc.y*0.35, vNdc.y);
+      float colId = floor(ruv.x*42.);
+      float speed = 2.2 + hash12(vec2(colId,3.))*2.4;
+      float yy = fract(ruv.y*1.6 + uTime*speed + hash12(vec2(colId,7.))*7.);
+      float streak = smoothstep(0.02,0.0,abs(fract(ruv.x*42.)-0.5)/42.*8.) * smoothstep(0.0,0.12,yy)*smoothstep(0.85,0.45,yy);
+      sc += vec3(0.65,0.8,0.95)*streak*uRain*(0.10+0.22*hash12(vec2(colId,11.)));
+    }
+    col = mix(col, sc, clamp(uStorm,0.,1.)*(1.-uDawn*0.55));
+  }
   gl_FragColor = vec4(col,1.);
 }
 `;
@@ -166,9 +190,9 @@ void main(){
   p.xz *= 1. - max(p.y,0.)*st*0.35;
   // true teardrop: round belly, tapering point above
   float ty = clamp(p.y, 0., 1.);
-  float taper = mix(1., pow(max(1.-ty,0.), 0.62)*0.94 + 0.06, uTear*step(0.,p.y));
+  float taper = mix(1., pow(max(1.-ty,0.), 0.5)*0.9 + 0.1, uTear*step(0.,p.y));
   p.xz *= taper;
-  p.y += ty*ty*0.9*uTear;
+  p.y += ty*ty*0.55*uTear;
   p.y *= 1. + 0.3*uStretch; p.xz /= 1. + 0.13*uStretch;
   float w = vnoise(position*1.6 + vec3(0.,uTime*0.5,uTime*0.3)) - 0.5;
   p += normal*w*0.06*uWobble;
@@ -204,7 +228,7 @@ vec3 dawnEnv(vec3 d){
   return s;
 }
 vec3 stormEnv(vec3 d){
-  vec3 c = mix(vec3(0.05,0.08,0.10), vec3(0.30,0.42,0.55), smoothstep(-0.2,0.8,d.y));
+  vec3 c = mix(vec3(0.03,0.05,0.07), vec3(0.16,0.26,0.38), smoothstep(-0.2,0.8,d.y));
   float cl = fbm(vec3(d.xz/(abs(d.y)+0.5)*2.2, 4.2));
   c = mix(c, vec3(0.06,0.09,0.14), smoothstep(0.4,0.8,cl)*smoothstep(-0.1,0.4,d.y)*0.8);
   float sd = max(dot(d, normalize(vec3(-0.45,0.55,-0.6))),0.);
@@ -257,7 +281,7 @@ void main(){
   col += WARM*(pow(rl,900.)*16. + pow(rl,60.)*0.45);
   col += vec3(0.4,0.75,1.0)*smoothstep(0.9,1.,1.-ndv)*0.25*(1.-uDawn*0.6);
   col += vec3(0.55,0.8,1.0)*pow(1.-ndv,2.5)*0.5*clamp(uStorm,0.,1.);
-  col += vec3(0.25,0.55,0.75)*pow(ndv,3.)*0.16*clamp(uStorm,0.,1.)*(1.-edge);
+  col += vec3(0.25,0.55,0.75)*pow(ndv,3.)*0.07*clamp(uStorm,0.,1.)*(1.-edge);
   gl_FragColor = vec4(col, uOpacity);
 }
 `;
@@ -729,5 +753,36 @@ void main(){
   col += (hash12(vUv*uRes + fract(uTime)*137.)-0.5)*uGrain;
   col *= 1.-uFade;
   gl_FragColor = vec4(col,1.);
+}
+`;
+
+// --------------------------------------------------------------------- vapour
+export const vaporVert = /* glsl */ `
+attribute vec3 aOffset; attribute vec4 aSeed;
+uniform float uTime, uOpacity, uRM;
+varying vec2 vUv; varying float vA;
+void main(){
+  float t = uTime*mix(1.,0.4,uRM);
+  float rise = fract(aSeed.x + t*(0.05+aSeed.y*0.05));
+  vec3 c = vec3((aSeed.z-0.5)*1.1 + sin(t*0.7+aSeed.w*20.+rise*5.)*0.35*rise,
+                0.55 + rise*3.4,
+                (aSeed.w-0.5)*0.7);
+  vec4 mv = viewMatrix*vec4(c,1.);
+  float size = mix(0.35,1.5,rise)*(0.6+aSeed.y*0.7);
+  mv.xy += position.xy*size;
+  gl_Position = projectionMatrix*mv;
+  vUv = position.xy*2.;
+  vA = uOpacity*sin(rise*3.14159)*0.16;
+}
+`;
+export const vaporFrag = /* glsl */ `
+${COMMON}
+uniform float uTime;
+varying vec2 vUv; varying float vA;
+void main(){
+  float r = length(vUv); if(r>1. || vA<0.002) discard;
+  float n = fbm(vec3(vUv*2.2, uTime*0.15));
+  float m = smoothstep(1.,0.15,r)*smoothstep(0.25,0.75,n);
+  gl_FragColor = vec4(vec3(0.85,0.8,0.78)*m*vA, 1.);
 }
 `;

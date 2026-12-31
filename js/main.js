@@ -89,7 +89,7 @@ const STAGES = CHAPTERS.map(([p, name]) => [p, name]);
 function journeyQ(p) {
   if (p < 0.37) return p * 0.43;
   if (p < 0.86) return lerp(0.16, 0.88, (p - 0.37) / 0.49);
-  return lerp(0.88, 1, (p - 0.86) / 0.14);
+  return p < 0.93 ? lerp(0.88, 0.965, (p - 0.86) / 0.07) : lerp(0.965, 1, (p - 0.93) / 0.07);
 }
 
 // ------------------------------------------------------------------ boot
@@ -198,6 +198,10 @@ const planktonMat = additive({ uTime: T, uS: { value: PLANK_S }, uOpacity: { val
 const plankton = new THREE.Mesh(instancedQuads(tier.plankton, PLANK_S), planktonMat);
 const bubbleMat = additive({ uTime: T, uS: { value: BUB_S }, uOpacity: { value: 0 }, uRM: RM, uCam: CAM }, S.bubbleVert, S.bubbleFrag);
 const bubbles = new THREE.Mesh(instancedQuads(tier.bubbles, BUB_S), bubbleMat);
+
+const vaporMat = additive({ uTime: T, uOpacity: { value: 0 }, uRM: RM }, S.vaporVert, S.vaporFrag);
+const vapor = new THREE.Mesh(instancedQuads(tier.bubbles, 1), vaporMat);
+vapor.frustumCulled = false; vapor.renderOrder = 3; scene.add(vapor);
 
 const dustGeo = new THREE.BufferGeometry();
 {
@@ -400,8 +404,8 @@ function cameraAt(p, t, pos, dir) {
   if (p < 0.37) {
     // outside the drop: cloud -> fall -> leaf, camera follows her down
     const fall = smooth(0.13, 0.25, p), land = smooth(0.25, 0.33, p);
-    const z = lerp(lerp(6.2, 4.6, fall), 2.6, land) * Math.min(k, 1.5);
-    const y = lerp(lerp(0.55, 0.25, fall), 0.05, land);
+    const z = lerp(lerp(7.4, 5.6, fall), 4.3, land) * Math.min(k, 1.5) - smooth(0.33, 0.37, p) * 1.7;
+    const y = lerp(lerp(1.05, 0.55, fall), 0.18, land);
     const sway = reducedMotion ? 0 : 1;
     pos.set(Math.sin(t * 0.18) * 0.12 * sway + fall * 0.25, y + Math.sin(t * 0.23) * 0.05 * sway, z);
     dir.copy(dropTarget).sub(pos).normalize();
@@ -464,7 +468,7 @@ function updateUI(p, dz) {
   for (const o of lineEls) {
     const { l } = o;
     let a = smooth(l.p - l.w, l.p - l.w + 0.025, p) * (1 - smooth(l.p + l.w - 0.025, l.p + l.w, p));
-    if (l.p < 0.05) a *= smooth(1.2, 2.6, introTime); // opening line waits for the drop
+    if (l.p < 0.06) a *= smooth(0.4, 1.4, introTime); // opening line waits for the drop
     a = Math.round(a * 100) / 100;
     if (a !== o.last) {
       o.last = a;
@@ -614,14 +618,15 @@ function update(dt, now) {
   const sc = reducedMotion ? smooth(0, 0.8, ft) : (ft < 2.2 ? 1 - Math.pow(1 - clamp(ft / 2.2), 3) * 1 : 1);
   dropMat.uniforms.uScale.value = sc * (1 + (reducedMotion ? 0 : 0.06 * Math.sin(ft * 6.5) * Math.exp(-ft * 1.2))) * (1 - 0.38 * smooth(0.9, 0.99, p));
   dropMat.uniforms.uSquash.value = (reducedMotion ? 1 : 1 + 0.07 * Math.sin((ft - 1.6) * 10) * Math.exp(-Math.max(ft - 1.6, 0) * 2.2) * (ft > 1.6 ? 1 : 0))
-    * (1 - 0.28 * Math.exp(-Math.pow((p - 0.29) / 0.018, 2))) * (1 + 0.1 * Math.exp(-Math.pow((p - 0.325) / 0.02, 2)));
+    * (1 - 0.15 * Math.exp(-Math.pow((p - 0.29) / 0.016, 2))) * (1 + 0.1 * Math.exp(-Math.pow((p - 0.325) / 0.02, 2)));
   dropMat.uniforms.uWobble.value = reducedMotion ? 0.3 : 1;
   dropMat.uniforms.uRipple.value = 0.25 + 0.75 * smooth(4, 1.2, dropDist);
   dropMat.uniforms.uSkin.value = smooth(3.8, 1.25, dropDist) * (1 - dawn);
   const dropOpacity = smooth(0.62, 0.98, dropDist);
   dropMat.uniforms.uOpacity.value = dropOpacity;
   drop.visible = dropOpacity > 0.002;
-  dropMat.uniforms.uTear.value = (1 - smooth(0.26, 0.34, p)) * (1 - dawn) + smooth(0.94, 1.0, p) * 0.4;
+  dropMat.uniforms.uTear.value = (1 - smooth(0.23, 0.30, p)) * (1 - dawn) + smooth(0.94, 1.0, p) * 0.35;
+  drop.position.y = -0.24 * clamp((1 - smooth(0.37, 0.43, p)) * smooth(0.24, 0.32, p) + dawn);
   dropMat.uniforms.uStretch.value = band(p, 0.13, 0.19, 0.24, 0.28);
   const leafAmt = Math.max(band(p, 0.17, 0.27, 0.38, 0.45), dawn);
   leafMat.uniforms.uDawn.value = leafAmt;
@@ -652,6 +657,8 @@ function update(dt, now) {
   nucleus.material.depthWrite = nucU.uIntensity.value > 0.6;
   orbU.uVis.value = coreVis; ringU.uVis.value = coreVis; orbitLinesU.uVis.value = coreVis;
   orbiters.visible = ring.visible = orbitLines.visible = coreVis > 0.003;
+  vaporMat.uniforms.uOpacity.value = band(p, 0.85, 0.91, 0.995, 1.01);
+  vapor.visible = vaporMat.uniforms.uOpacity.value > 0.003;
   plankton.visible = planktonMat.uniforms.uOpacity.value > 0.003;
   bubbles.visible = bubbleMat.uniforms.uOpacity.value > 0.003;
   dust.visible = dustMat.uniforms.uOpacity.value > 0.003;
