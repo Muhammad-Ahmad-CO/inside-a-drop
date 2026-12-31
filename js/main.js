@@ -81,7 +81,7 @@ const LINES = [
   { p: 0.525, w: 0.045, pos: 'right', kick: 'Bab 5 · Andar ka Samandar — The Inner Ocean', big: 'Andar wo samandar hai jo boond ko yaad hai: Sindhu', small: 'Inside is the water she remembers: the Indus.' },
   { p: 0.665, w: 0.04, pos: 'left', kick: 'Bab 6 · Gehrai — The Deep', big: 'Gehrai mein chhoti si zindagi chamakti hai', small: 'In the deep, the smallest life is luminous.' },
   { p: 0.78, w: 0.04, pos: 'right', kick: 'Bab 7 · Markaz — The Core', big: 'Sab se andar, zindagi ka beej roshan hai', small: 'At her centre, the seed of life is burning.' },
-  { p: 0.9, w: 0.04, pos: 'left', kick: 'Bab 8 · Bhaap — The Rising', big: 'Dhoop ne use bhaap bana diya, wo uthne lagi', small: 'The sun turned her to vapour, and she rose.' },
+  { p: 0.945, w: 0.035, pos: 'left', kick: 'Bab 8 · Bhaap — The Rising', big: 'Dhoop ne use bhaap bana diya, wo uthne lagi', small: 'The sun turned her to vapour, and she rose.' },
   { p: 1.02, w: 0.06, pos: 'final', kick: 'Chakkar Mukammal — The Circle Closes', big: 'Boond wapis badal ban gayi', small: 'The drop became cloud again. One drop, one leaf, Sindh after the rain.' },
 ];
 const STAGES = CHAPTERS.map(([p, name]) => [p, name]);
