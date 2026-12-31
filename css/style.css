@@ -155,3 +155,13 @@ body.ready .load-bar, body.ready .load-pct { display: none; }
   .drop-outline { stroke-dashoffset: 0; }
   .drop-fill { transform: none; }
 }
+
+/* story chapters */
+.line .kick { font-size: 10px; letter-spacing: 0.34em; text-transform: uppercase; color: var(--warm); margin-bottom: 14px; font-family: var(--sans); }
+.pos-top .kick, .pos-final .kick { text-align: center; }
+#chapter { position: fixed; top: calc(var(--safe-t) + 44px); left: calc(var(--safe-l) + 26px); z-index: 4; font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(255,180,107,0.75); opacity: 0; transition: opacity 1.2s 1.2s; pointer-events: none; }
+body.entered #chapter { opacity: 1; }
+body.ending #chapter { opacity: 0; }
+.meter-dot { position: absolute; left: -2.5px; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; border: 1px solid rgba(233,240,243,0.55); background: rgba(2,4,10,0.7); }
+.load-sub2 { margin: 0 0 10px; font-family: var(--serif); font-style: italic; font-size: 15px; color: rgba(220,234,240,0.42); }
+@media (max-width: 720px) { #chapter { left: calc(var(--safe-l) + 18px); top: calc(var(--safe-t) + 42px); font-size: 9px; max-width: 62vw; line-height: 1.7; } }

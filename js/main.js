@@ -63,19 +63,34 @@ const zDescent = monotone([0, 0.06, 0.14, 0.2, 0.23, 0.48, 0.7, 0.77, 0.78], [7.
 const zPull = monotone([0, 0.15, 0.5, 0.78, 0.86, 1], [-201, -198, -120, -3, 1.6, 6.4]);
 const ORBIT_START = 0.78, ORBIT_END = 0.88, PULL_END = 0.955;
 
-const LINES = [
-  { p: 0.03, w: 0.05, pos: 'top', big: 'One drop. Whole universe.', small: '' },
-  { p: 0.12, w: 0.04, pos: 'left', big: 'Sataah par roshni jhukti hai', small: 'At the surface, light bends' },
-  { p: 0.28, w: 0.045, pos: 'right', big: 'Har qatra ek duniya hai', small: 'Every drop is a world' },
-  { p: 0.37, w: 0.04, pos: 'left', big: 'Yahan chhoti si zindagi bhi chamakti hai', small: 'Here, even the smallest life is luminous' },
-  { p: 0.46, w: 0.04, pos: 'right', big: 'Hum girte nahin, utarte hain', small: 'We are not falling. We are descending.' },
-  { p: 0.56, w: 0.045, pos: 'left', big: 'Gehraai mein ek dil dhadakta hai', small: 'In the deep, a heart is beating' },
-  { p: 0.65, w: 0.04, pos: 'right', big: 'Andhera bhi roshni paalta hai', small: 'Even darkness raises its own light' },
-  { p: 0.76, w: 0.035, pos: 'left', big: 'Har duniya ka apna suraj', small: 'Every world keeps its own sun' },
-  { p: 0.845, w: 0.035, pos: 'right', big: 'Sab kuch isi ke gird ghoomta hai', small: 'Everything turns around it' },
-  { p: 1.02, w: 0.06, pos: 'final', big: 'Ek qatra, ek patta. Sindh, baarish ke baad.', small: 'One drop, on one leaf, in Sindh, after the rain.' },
+const CHAPTERS = [
+  [0.00, 'Bab 1 · Badal', 'The Cloud'],
+  [0.13, 'Bab 2 · Girna', 'The Fall'],
+  [0.25, 'Bab 3 · Patta', 'The Leaf'],
+  [0.37, 'Bab 4 · Satah', 'The Skin'],
+  [0.48, 'Bab 5 · Andar ka Samandar', 'The Inner Ocean'],
+  [0.62, 'Bab 6 · Gehrai', 'The Deep'],
+  [0.74, 'Bab 7 · Markaz', 'The Core'],
+  [0.86, 'Bab 8 · Bhaap', 'The Rising'],
 ];
-const STAGES = [[0, 'The drop'], [0.17, 'Surface'], [0.24, 'Inner ocean'], [0.5, 'The deep'], [0.72, 'The core'], [0.88, 'Return'], [0.95, 'Sindh, after rain']];
+const LINES = [
+  { p: 0.05, w: 0.055, pos: 'top', kick: 'Bab 1 · Badal — The Cloud', big: 'Sindh ke aasmaan mein ek boond paida hui', small: 'In a monsoon cloud over Sindh, one drop is born.' },
+  { p: 0.175, w: 0.045, pos: 'left', kick: 'Bab 2 · Girna — The Fall', big: 'Badal ne use chhor diya, wo girne lagi', small: 'The cloud let her go, and she began to fall.' },
+  { p: 0.295, w: 0.045, pos: 'right', kick: 'Bab 3 · Patta — The Leaf', big: 'Neeche ek patta us ka intezaar kar raha tha', small: 'Below, a single leaf was waiting for her.' },
+  { p: 0.41, w: 0.04, pos: 'left', kick: 'Bab 4 · Satah — The Skin', big: 'Ab hum us ki satah ke andar jaate hain', small: 'Now we pass through her skin, into the drop.' },
+  { p: 0.525, w: 0.045, pos: 'right', kick: 'Bab 5 · Andar ka Samandar — The Inner Ocean', big: 'Andar wo samandar hai jo boond ko yaad hai: Sindhu', small: 'Inside is the water she remembers: the Indus.' },
+  { p: 0.665, w: 0.04, pos: 'left', kick: 'Bab 6 · Gehrai — The Deep', big: 'Gehrai mein chhoti si zindagi chamakti hai', small: 'In the deep, the smallest life is luminous.' },
+  { p: 0.78, w: 0.04, pos: 'right', kick: 'Bab 7 · Markaz — The Core', big: 'Sab se andar, zindagi ka beej roshan hai', small: 'At her centre, the seed of life is burning.' },
+  { p: 0.9, w: 0.04, pos: 'left', kick: 'Bab 8 · Bhaap — The Rising', big: 'Dhoop ne use bhaap bana diya, wo uthne lagi', small: 'The sun turned her to vapour, and she rose.' },
+  { p: 1.02, w: 0.06, pos: 'final', kick: 'Chakkar Mukammal — The Circle Closes', big: 'Boond wapis badal ban gayi', small: 'The drop became cloud again. One drop, one leaf, Sindh after the rain.' },
+];
+const STAGES = CHAPTERS.map(([p, name]) => [p, name]);
+// story progress p -> original interior journey q
+function journeyQ(p) {
+  if (p < 0.37) return p * 0.43;
+  if (p < 0.86) return lerp(0.16, 0.88, (p - 0.37) / 0.49);
+  return lerp(0.88, 1, (p - 0.86) / 0.14);
+}
 
 // ------------------------------------------------------------------ boot
 const canvas = $('#gl');
@@ -146,7 +161,7 @@ const additive = (uniforms, vertexShader, fragmentShader, extra = {}) => new THR
 const bgMat = new THREE.ShaderMaterial({
   uniforms: {
     uTime: T, uInvProj: { value: camera.projectionMatrixInverse }, uCamWorld: { value: camera.matrixWorld },
-    uOcean: { value: 0 }, uDeep: { value: 0 }, uDawn: { value: 0 }, uPulse: PULSE, uNucGlow: { value: 0 }, uRays: { value: 0 },
+    uOcean: { value: 0 }, uDeep: { value: 0 }, uDawn: { value: 0 }, uStorm: { value: 1 }, uRain: { value: 0 }, uPulse: PULSE, uNucGlow: { value: 0 }, uRays: { value: 0 },
     uNucDir: { value: new THREE.Vector3(0, 0, -1) }, uLight: LIGHT, uSun: SUN,
   },
   vertexShader: S.bgVert, fragmentShader: S.bgFrag, depthTest: false, depthWrite: false,
@@ -157,7 +172,7 @@ scene.add(bg);
 
 // the drop
 const dropMat = new THREE.ShaderMaterial({
-  uniforms: { uTime: T, uForm: { value: 0 }, uScale: { value: 0 }, uSquash: { value: 1 }, uWobble: { value: 1 }, uDawn: bgMat.uniforms.uDawn,
+  uniforms: { uTime: T, uForm: { value: 0 }, uScale: { value: 0 }, uSquash: { value: 1 }, uWobble: { value: 1 }, uTear: { value: 1 }, uStretch: { value: 0 }, uStorm: bgMat.uniforms.uStorm, uLeaf: { value: 0 }, uDawn: bgMat.uniforms.uDawn,
     uOpacity: { value: 1 }, uRipple: { value: 1 }, uSkin: { value: 0 }, uLight: LIGHT, uSun: SUN },
   defines: { DISPERSION: tierName === 'low' ? 0 : 1 },
   vertexShader: S.dropVert, fragmentShader: S.dropFrag, side: THREE.DoubleSide, transparent: true,
@@ -168,7 +183,7 @@ scene.add(drop);
 
 // the leaf in Sindh
 const leafMat = new THREE.ShaderMaterial({
-  uniforms: { uTime: T, uDawn: bgMat.uniforms.uDawn, uSun: SUN, uLen: { value: 15 }, uWid: { value: 6.5 } },
+  uniforms: { uTime: T, uDawn: { value: 0 }, uSun: SUN, uLen: { value: 15 }, uWid: { value: 6.5 } },
   vertexShader: S.leafVert, fragmentShader: S.leafFrag, transparent: true, side: THREE.DoubleSide,
 });
 const leaf = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 60, 24), leafMat);
@@ -382,6 +397,17 @@ function orbitPos(p, out) {
 const endPos = new THREE.Vector3(), endPos2 = new THREE.Vector3(), dropTarget = new THREE.Vector3(0, -0.2, 0);
 function cameraAt(p, t, pos, dir) {
   const k = aspK();
+  if (p < 0.37) {
+    // outside the drop: cloud -> fall -> leaf, camera follows her down
+    const fall = smooth(0.13, 0.25, p), land = smooth(0.25, 0.33, p);
+    const z = lerp(lerp(6.2, 4.6, fall), 2.6, land) * Math.min(k, 1.5);
+    const y = lerp(lerp(0.55, 0.25, fall), 0.05, land);
+    const sway = reducedMotion ? 0 : 1;
+    pos.set(Math.sin(t * 0.18) * 0.12 * sway + fall * 0.25, y + Math.sin(t * 0.23) * 0.05 * sway, z);
+    dir.copy(dropTarget).sub(pos).normalize();
+    return;
+  }
+  p = journeyQ(p);
   endPos.set(0, 0.85 * Math.min(k, 1.4), 6.4 * k); endPos2.set(0.28, 0.72 * Math.min(k, 1.4), 5.8 * k);
   const sway = reducedMotion ? 0 : 1;
   if (p < ORBIT_START) {
@@ -420,7 +446,8 @@ const linesRoot = $('#lines');
 const lineEls = LINES.map((l) => {
   const el = document.createElement('div');
   el.className = `line pos-${l.pos}`;
-  el.innerHTML = `<p class="big"></p>${l.small ? '<p class="small"></p>' : ''}`;
+  el.innerHTML = `${l.kick ? '<p class="kick"></p>' : ''}<p class="big"></p>${l.small ? '<p class="small"></p>' : ''}`;
+  if (l.kick) el.querySelector('.kick').textContent = l.kick;
   el.querySelector('.big').textContent = l.big;
   if (l.small) el.querySelector('.small').textContent = l.small;
   el.setAttribute('aria-hidden', 'true');
@@ -428,6 +455,8 @@ const lineEls = LINES.map((l) => {
   return { el, l, last: -1 };
 });
 const depthNum = $('#depth-num'), depthStage = $('#depth-stage'), meterFill = $('#meter-fill'), meterTick = $('#meter-tick');
+const chapterEl = $('#chapter');
+for (const [cp] of CHAPTERS) { const s = document.createElement('span'); s.className = 'meter-dot'; s.style.top = `${cp * 100}%`; $('#meter').appendChild(s); }
 const hint = $('#scroll-hint'), endEl = $('#end');
 let lastDepthText = '', lastStage = '', endShown = false, introTime = -1;
 
@@ -449,8 +478,8 @@ function updateUI(p, dz) {
   const meters = (dz / DEPTH_SPAN) * CONFIG.dropDiameterMeters;
   const txt = `${meters > 0.000005 ? '\u2212' : meters < -0.000005 ? '+' : '\u2002'}${Math.abs(meters).toFixed(5)} m`;
   if (txt !== lastDepthText) { depthNum.textContent = txt; lastDepthText = txt; }
-  let st = STAGES[0][1]; for (const [sp, name] of STAGES) if (p >= sp) st = name;
-  if (st !== lastStage) { depthStage.textContent = st; lastStage = st; }
+  let st = STAGES[0][1], ci = 0; STAGES.forEach(([sp, name], i) => { if (p >= sp) { st = name; ci = i; } });
+  if (st !== lastStage) { depthStage.textContent = st; lastStage = st; if (chapterEl) chapterEl.textContent = `${CHAPTERS[ci][1]} — ${CHAPTERS[ci][2]}`; }
   meterFill.style.transform = `scaleY(${p.toFixed(4)})`;
   meterTick.style.transform = `translateY(${(p * 100).toFixed(2)}%)`;
   hint.style.opacity = (1 - smooth(0.005, 0.03, p)) * smooth(2.5, 3.5, introTime);
@@ -558,8 +587,12 @@ function update(dt, now) {
   const dz = 1 - camPos.z;       // depth below the skin, in world units
   state.dz = dz;
   const dropDist = camPos.length();
-  const dawn = smooth(0.938, 0.985, p);
-  const ocean = smooth(-0.8, 2.2, dz) * (1 - dawn);
+  const q = journeyQ(p);
+  const dawn = smooth(0.938, 0.985, q);
+  const storm = (1 - smooth(0.3, 0.42, p)) + smooth(0.94, 1.0, p) * 0.75;
+  bgMat.uniforms.uStorm.value = clamp(storm);
+  bgMat.uniforms.uRain.value = band(p, 0.1, 0.17, 0.27, 0.34) * (reducedMotion ? 0.4 : 1);
+  const ocean = smooth(-0.8, 2.2, dz) * (1 - dawn) * smooth(0.36, 0.44, p);
   const deep = smooth(80, 135, dz);
   const pulseAmt = band(dz, 90, 120, 178, 200) + 0.25 * smooth(170, 195, dz);
   const pulse = beatPulse(sound.time) * pulseAmt;
@@ -579,16 +612,23 @@ function update(dt, now) {
   const form = reducedMotion ? 1 : smooth(0, 2.4, ft);
   dropMat.uniforms.uForm.value = form;
   const sc = reducedMotion ? smooth(0, 0.8, ft) : (ft < 2.2 ? 1 - Math.pow(1 - clamp(ft / 2.2), 3) * 1 : 1);
-  dropMat.uniforms.uScale.value = sc * (1 + (reducedMotion ? 0 : 0.06 * Math.sin(ft * 6.5) * Math.exp(-ft * 1.2)));
-  dropMat.uniforms.uSquash.value = reducedMotion ? 1 : 1 + 0.07 * Math.sin((ft - 1.6) * 10) * Math.exp(-Math.max(ft - 1.6, 0) * 2.2) * (ft > 1.6 ? 1 : 0);
+  dropMat.uniforms.uScale.value = sc * (1 + (reducedMotion ? 0 : 0.06 * Math.sin(ft * 6.5) * Math.exp(-ft * 1.2))) * (1 - 0.38 * smooth(0.9, 0.99, p));
+  dropMat.uniforms.uSquash.value = (reducedMotion ? 1 : 1 + 0.07 * Math.sin((ft - 1.6) * 10) * Math.exp(-Math.max(ft - 1.6, 0) * 2.2) * (ft > 1.6 ? 1 : 0))
+    * (1 - 0.28 * Math.exp(-Math.pow((p - 0.29) / 0.018, 2))) * (1 + 0.1 * Math.exp(-Math.pow((p - 0.325) / 0.02, 2)));
   dropMat.uniforms.uWobble.value = reducedMotion ? 0.3 : 1;
   dropMat.uniforms.uRipple.value = 0.25 + 0.75 * smooth(4, 1.2, dropDist);
   dropMat.uniforms.uSkin.value = smooth(3.8, 1.25, dropDist) * (1 - dawn);
   const dropOpacity = smooth(0.62, 0.98, dropDist);
   dropMat.uniforms.uOpacity.value = dropOpacity;
   drop.visible = dropOpacity > 0.002;
+  dropMat.uniforms.uTear.value = (1 - smooth(0.26, 0.34, p)) * (1 - dawn) + smooth(0.94, 1.0, p) * 0.4;
+  dropMat.uniforms.uStretch.value = band(p, 0.13, 0.19, 0.24, 0.28);
+  const leafAmt = Math.max(band(p, 0.17, 0.27, 0.38, 0.45), dawn);
+  leafMat.uniforms.uDawn.value = leafAmt;
+  dropMat.uniforms.uLeaf.value = leafAmt;
+  leaf.position.y = lerp(-3.4, -0.81, smooth(0.15, 0.28, p)) * (1 - dawn) + (-0.81) * dawn;
   dropMat.depthWrite = dropOpacity > 0.99;
-  leaf.visible = dawn > 0.002;
+  leaf.visible = leafAmt > 0.002;
 
   // crossing the skin
   const membrane = Math.exp(-Math.pow((dropDist - 0.95) / 0.28, 2)) * (reducedMotion ? 0.35 : 1);
@@ -623,7 +663,7 @@ function update(dt, now) {
 
   updateUI(p, dz);
   sound.update({
-    rain: (1 - smooth(-0.5, 1.5, dz)) * (1 - dawn) * (p < 0.5 ? 1 : 0) + 0.0,
+    rain: (1 - smooth(0.3, 0.42, p)) * 0.9 + smooth(0.94, 1.0, p) * 0.25,
     ocean, bubbles: bubbleMat.uniforms.uOpacity.value, deep: band(dz, 70, 120, 185, 205) * (1 - dawn),
     pulse: pulseAmt * (1 - dawn), core: coreVis, dawn, warp,
   }, dt);

@@ -58,7 +58,7 @@ export const bgFrag = /* glsl */ `
 ${COMMON}
 ${SKY}
 uniform mat4 uInvProj; uniform mat4 uCamWorld;
-uniform float uTime, uOcean, uDeep, uDawn, uPulse, uNucGlow, uRays;
+uniform float uTime, uOcean, uDeep, uDawn, uPulse, uNucGlow, uRays, uStorm, uRain;
 uniform vec3 uNucDir, uLight;
 varying vec2 vNdc;
 
@@ -157,13 +157,19 @@ void main(){
 // --------------------------------------------------------------------- drop
 export const dropVert = /* glsl */ `
 ${COMMON}
-uniform float uTime, uForm, uScale, uSquash, uWobble, uDawn;
+uniform float uTime, uForm, uScale, uSquash, uWobble, uDawn, uTear, uStretch;
 varying vec3 vWP, vN, vObj;
 void main(){
   vec3 p = position;
   float st = 1.-uForm;
   p.y += max(p.y,0.)*st*1.1;
   p.xz *= 1. - max(p.y,0.)*st*0.35;
+  // true teardrop: round belly, tapering point above
+  float ty = clamp(p.y, 0., 1.);
+  float taper = mix(1., pow(max(1.-ty,0.), 0.62)*0.94 + 0.06, uTear*step(0.,p.y));
+  p.xz *= taper;
+  p.y += ty*ty*0.9*uTear;
+  p.y *= 1. + 0.3*uStretch; p.xz /= 1. + 0.13*uStretch;
   float w = vnoise(position*1.6 + vec3(0.,uTime*0.5,uTime*0.3)) - 0.5;
   p += normal*w*0.06*uWobble;
   p.y *= uSquash*mix(1.,0.86,uDawn); p.xz /= sqrt(uSquash); p.xz *= mix(1.,1.05,uDawn);
@@ -180,7 +186,7 @@ void main(){
 export const dropFrag = /* glsl */ `
 ${COMMON}
 ${SKY}
-uniform float uTime, uForm, uDawn, uOpacity, uRipple, uSkin;
+uniform float uTime, uForm, uDawn, uOpacity, uRipple, uSkin, uStorm, uLeaf;
 uniform vec3 uLight;
 varying vec3 vWP, vN, vObj;
 const vec3 WARM = vec3(1.0,0.62,0.32);
@@ -197,7 +203,17 @@ vec3 dawnEnv(vec3 d){
   s = mix(s*mix(0.55,0.8,smoothstep(-0.1,0.3,d.y)), leafC, smoothstep(0.2,-0.45,d.y));
   return s;
 }
-vec3 env(vec3 d){ return mix(voidEnv(d), dawnEnv(d), uDawn); }
+vec3 stormEnv(vec3 d){
+  vec3 c = mix(vec3(0.05,0.08,0.10), vec3(0.30,0.42,0.55), smoothstep(-0.2,0.8,d.y));
+  float cl = fbm(vec3(d.xz/(abs(d.y)+0.5)*2.2, 4.2));
+  c = mix(c, vec3(0.06,0.09,0.14), smoothstep(0.4,0.8,cl)*smoothstep(-0.1,0.4,d.y)*0.8);
+  float sd = max(dot(d, normalize(vec3(-0.45,0.55,-0.6))),0.);
+  c += vec3(1.0,0.82,0.6)*(pow(sd,24.)*0.9 + pow(sd,160.)*3.5);
+  vec3 leafC = vec3(0.02,0.10,0.03);
+  c = mix(c, leafC, smoothstep(0.05,-0.5,d.y)*uLeaf);
+  return c;
+}
+vec3 env(vec3 d){ vec3 e = mix(voidEnv(d), stormEnv(d), clamp(uStorm,0.,1.)); return mix(e, dawnEnv(d), uDawn); }
 vec3 lens(vec3 V, vec3 T, float k){ return normalize(-V + (T+V)*k); }
 void main(){
   vec3 N = normalize(vN);
@@ -240,6 +256,8 @@ void main(){
   float rl = max(dot(R,uLight),0.);
   col += WARM*(pow(rl,900.)*16. + pow(rl,60.)*0.45);
   col += vec3(0.4,0.75,1.0)*smoothstep(0.9,1.,1.-ndv)*0.25*(1.-uDawn*0.6);
+  col += vec3(0.55,0.8,1.0)*pow(1.-ndv,2.5)*0.5*clamp(uStorm,0.,1.);
+  col += vec3(0.25,0.55,0.75)*pow(ndv,3.)*0.16*clamp(uStorm,0.,1.)*(1.-edge);
   gl_FragColor = vec4(col, uOpacity);
 }
 `;
